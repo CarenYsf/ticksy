@@ -10,6 +10,16 @@ A small to-do drawer for Windows. Tap **Ctrl** on its own and it slides in from 
 
 ## Download
 
+### With Scoop
+
+If you use [Scoop](https://scoop.sh), run this in PowerShell:
+
+```powershell
+scoop install https://raw.githubusercontent.com/CarenYsf/ticksy/main/bucket/ticksy.json
+```
+
+Then open **Ticksy** from the Start menu once and tap Ctrl. To update later, quit Ticksy from its green button and run `scoop update ticksy`.
+
 ### From Command Prompt
 
 Open **Command Prompt** (press Start and type `cmd`), then paste this:
@@ -86,4 +96,10 @@ Double-click `source/Build.cmd`. It uses the compiler that comes with Windows, s
 2. Run `source/Build.cmd`.
 3. Upload the changed files, then create a release with the matching tag, for example `v1.1`, and attach `release/Ticksy.zip`.
 
+4. For Scoop, change `version`, `url` and `hash` in `bucket/ticksy.json`. To get the hash, run `certutil -hashfile release\Ticksy.zip SHA256`.
+
 Ticksy compares the release tag with its own number, so the two must match.
+
+## Licence
+
+Ticksy is free to use. The code is here for you to read, but not to reuse or redistribute. See [LICENSE](LICENSE).
