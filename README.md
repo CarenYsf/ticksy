@@ -20,7 +20,16 @@ Tap Ctrl on its own and a small drawer slides in with your tasks, reminders and 
 
 ### With Scoop
 
-If you use [Scoop](https://scoop.sh), run this in PowerShell:
+[Scoop](https://scoop.sh) is an app installer for Windows, a bit like Homebrew on a Mac.
+
+**1. Install Scoop**, if you don't have it yet. Open PowerShell normally, not as administrator, and run:
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+```
+
+**2. Install Ticksy:**
 
 ```powershell
 scoop install https://raw.githubusercontent.com/CarenYsf/ticksy/main/bucket/ticksy.json
