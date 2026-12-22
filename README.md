@@ -1,12 +1,20 @@
+<div align="center">
+
+<img src="source/icon.png" alt="Ticksy icon: a white tick on a blue tile" width="140">
+
 # Ticksy
 
-A small to-do drawer for Windows. Tap **Ctrl** on its own and it slides in from the right; tap again and it's gone. It never sits on your taskbar.
+**Your to-do list, one Ctrl tap away.**
 
-<p>
-  <img src="docs/screenshot.png" alt="The Ticksy drawer showing a list of tasks with a due date, priorities, subtasks and a note" width="340">
-  &nbsp;&nbsp;
-  <img src="docs/editing.png" alt="Editing a task in Ticksy: subtasks, priority, due date and reminder time" width="340">
-</p>
+Tap Ctrl on its own and a small drawer slides in with your tasks, reminders and notes. Tap again and it's gone.
+
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-11678F)
+[![Licence: free to use](https://img.shields.io/badge/licence-free%20to%20use-5BBB5C)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/CarenYsf/ticksy?label=release&color=E9B340)](https://github.com/CarenYsf/ticksy/releases/latest)
+
+<img src="docs/hero.png" alt="Two views of the Ticksy drawer: a list of tasks, and one task being edited" width="100%">
+
+</div>
 
 ## Download
 
@@ -55,6 +63,12 @@ There is nothing to install. Ticksy needs Windows 11, or Windows 10 with .NET Fr
 - Solid white or see-through background
 
 The three round buttons at the top close it, pin it and open the options. Reminders and the Ctrl tap only work while Ticksy is running, so you may want to turn on **Start with Windows** in the options.
+
+<p align="center">
+  <img src="docs/screenshot.png" alt="A list of tasks with a due date, priorities, subtasks and a note" width="340">
+  &nbsp;&nbsp;
+  <img src="docs/editing.png" alt="Editing a task: subtasks, priority, due date and reminder time" width="340">
+</p>
 
 ## Privacy
 
