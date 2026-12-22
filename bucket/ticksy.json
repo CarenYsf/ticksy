@@ -1,0 +1,23 @@
+{
+    "version": "1.0",
+    "description": "A small to-do drawer for Windows that opens when you tap Ctrl",
+    "homepage": "https://github.com/CarenYsf/ticksy",
+    "license": {
+        "identifier": "Freeware",
+        "url": "https://github.com/CarenYsf/ticksy/blob/main/LICENSE"
+    },
+    "notes": "Open Ticksy from the Start menu once, then tap Ctrl. Quit it from its green button before updating or removing it.",
+    "url": "https://github.com/CarenYsf/ticksy/releases/download/v1.0/Ticksy.zip",
+    "hash": "c9158b17ccb0a734867d5be07691eaa4583754dccd2098c609e9dbec81ca53b5",
+    "bin": "Ticksy.exe",
+    "shortcuts": [
+        [
+            "Ticksy.exe",
+            "Ticksy"
+        ]
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "url": "https://github.com/CarenYsf/ticksy/releases/download/v$version/Ticksy.zip"
+    }
+}
