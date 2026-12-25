@@ -4,15 +4,15 @@
 
 # Ticksy
 
-**Your to-do list, one Ctrl tap away.**
+**Your to-do list and sticky notes, one Ctrl tap away.**
 
-Tap Ctrl on its own and a small drawer slides in with your tasks, reminders and notes. Tap again and it's gone.
+Tap Ctrl on its own and a small drawer slides in with your tasks, calendar and sticky notes. Tap again and it's gone.
 
 ![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-11678F)
 [![Licence: free to use](https://img.shields.io/badge/licence-free%20to%20use-5BBB5C)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/CarenYsf/ticksy?label=release&color=E9B340)](https://github.com/CarenYsf/ticksy/releases/latest)
 
-<img src="docs/hero.png" alt="Two views of the Ticksy drawer: a list of tasks, and one task being edited" width="100%">
+<img src="docs/hero.png" alt="Two views of the Ticksy drawer: colourful sticky notes, and a to-do list for the day" width="100%">
 
 </div>
 
@@ -65,6 +65,9 @@ There is nothing to install. Ticksy needs Windows 11, or Windows 10 with .NET Fr
 
 ## What it does
 
+- A calendar: pick a day to see its tasks or add new ones, and press **Today** to come back
+- Sticky notes in five colours, in a view of their own
+- Opens on the to-do list or on sticky notes, whichever you choose in the options
 - Several lists, each with its own note
 - Subtasks, priorities, due dates and Windows reminders
 - Closes when you click elsewhere, or stays open if you pin it
@@ -74,7 +77,12 @@ There is nothing to install. Ticksy needs Windows 11, or Windows 10 with .NET Fr
 The three round buttons at the top close it, pin it and open the options. Reminders and the Ctrl tap only work while Ticksy is running, so you may want to turn on **Start with Windows** in the options.
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="A list of tasks with a due date, priorities, subtasks and a note" width="340">
+  <img src="docs/screenshot.png" alt="Today's tasks, with upcoming and completed ones below" width="340">
+  &nbsp;&nbsp;
+  <img src="docs/calendar.png" alt="The calendar, with a dot under each day that has tasks" width="340">
+</p>
+<p align="center">
+  <img src="docs/sticky.png" alt="Sticky notes in five colours" width="340">
   &nbsp;&nbsp;
   <img src="docs/editing.png" alt="Editing a task: subtasks, priority, due date and reminder time" width="340">
 </p>
@@ -82,12 +90,12 @@ The three round buttons at the top close it, pin it and open the options. Remind
 ## Privacy
 
 - **Keyboard:** to notice a Ctrl tap, Ticksy watches for Ctrl being pressed and released with nothing in between. It doesn't store, log or send any key. The code is in the `CtrlTap` class in [`source/System.cs`](source/System.cs).
-- **Your tasks** stay on your PC, in `%APPDATA%\Ticksy`.
+- **Your tasks and notes** stay on your PC, in `%APPDATA%\Ticksy`.
 - **Internet:** once a day it asks GitHub for the latest version number. It never downloads or installs anything by itself, and you can turn the check off in the options.
 
 ## Updating
 
-Ticksy tells you when a new version is out. Quit it from the green button, replace `Ticksy.exe` with the new one and open it again. Your tasks stay.
+Ticksy tells you when a new version is out. Quit it from the green button, replace `Ticksy.exe` with the new one and open it again. Your tasks and notes stay.
 
 If you installed it from Command Prompt, paste this instead:
 
@@ -102,7 +110,7 @@ start "" Ticksy.exe
 
 ## Removing it
 
-Turn off **Start with Windows** and quit Ticksy from the green button. Then delete its folder, and `%APPDATA%\Ticksy` if you also want to delete your tasks.
+Turn off **Start with Windows** and quit Ticksy from the green button. Then delete its folder, and `%APPDATA%\Ticksy` if you also want to delete your tasks and notes.
 
 ## Good to know
 
@@ -115,9 +123,9 @@ Double-click `source/Build.cmd`. It uses the compiler that comes with Windows, s
 
 ### Publishing a new version
 
-1. Raise the number in `AssemblyVersion` near the top of `source/Drawer.cs`, for example to `1.1.0.0`.
+1. Raise the number in `AssemblyVersion` near the top of `source/Drawer.cs`, for example to `1.2.0.0`.
 2. Run `source/Build.cmd`.
-3. Upload the changed files, then create a release with the matching tag, for example `v1.1`, and attach `release/Ticksy.zip`.
+3. Upload the changed files, then create a release with the matching tag, for example `v1.2`, and attach `release/Ticksy.zip`.
 
 4. For Scoop, change `version`, `url` and `hash` in `bucket/ticksy.json`. To get the hash, run `certutil -hashfile release\Ticksy.zip SHA256`.
 

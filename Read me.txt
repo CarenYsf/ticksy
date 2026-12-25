@@ -1,15 +1,21 @@
-TICKSY 1.0
+TICKSY 1.1
 
 Tap Ctrl on its own to open or close it. Shortcuts such as Ctrl+C do not trigger it.
 
   Red button      close (Ticksy keeps running, ready for the next Ctrl tap)
   Yellow button   keep it open when you click elsewhere
-  Green button    rename or delete the list, background, Start with Windows,
-                  check for updates, Quit
+  Green button    rename or delete the list, which view opens first, background,
+                  Start with Windows, check for updates, Quit
 
+  Click the date to open the calendar. Tasks you add go on the day you picked.
+  Press Today to come back. Today also shows overdue tasks and tasks without a date.
   Click a task to edit it: subtasks, priority, date, time.
   Tasks with a date but no time remind you at 09:00.
   Right-click a list name to rename, move or delete it.
+
+STICKY NOTES
+Switch to them at the top right. Type and press Enter to add one (Shift+Enter for a new
+line). Click a note to edit it, or point at it to change its colour or delete it.
 
 Reminders and Ctrl only work while Ticksy is running, so you may want to turn on
 "Start with Windows" from the green button. If you quit, open Ticksy.exe again.
@@ -20,9 +26,9 @@ running as administrator is in front (Windows blocks it there).
 UPDATES
 Once a day Ticksy asks GitHub whether there is a newer version. It sends nothing about
 you or your tasks, and you can turn it off from the green button. To update: quit Ticksy,
-replace Ticksy.exe with the new one, and open it. Your tasks stay.
+replace Ticksy.exe with the new one, and open it. Your tasks and notes stay.
 
-YOUR TASKS
+YOUR TASKS AND NOTES
 They are saved only on this PC: paste %APPDATA%\Ticksy into File Explorer to see them.
 
 REMOVING TICKSY
