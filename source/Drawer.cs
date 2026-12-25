@@ -24,7 +24,7 @@ using System.Windows.Threading;
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: AssemblyTitle("Ticksy")]
 [assembly: AssemblyProduct("Ticksy")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 
 namespace Ticksy
 {
@@ -73,10 +73,17 @@ namespace Ticksy
         readonly DispatcherTimer clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
         readonly DispatcherTimer undoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
 
-        TextBlock dateText, countText, undoText;
+        TextBlock dayText, countText, undoText;
         StackPanel tabs, items;
-        ScrollViewer tabScroll, itemScroll;
-        TextBox addBox, noteBox;
+        ScrollViewer tabScroll, itemScroll, stickyScroll;
+        TextBox addBox, noteBox, stickyBox;
+        Border tabBar, notePanel;
+        DockPanel dayRow;
+        Grid stickyGrid;
+        Button todoView, stickyView, todayButton;
+        bool sticky;                // showing sticky notes instead of the to-do list
+        DateTime? picked;           // the day chosen in the calendar, or null for today
+        DateTime Day { get { return picked ?? DateTime.Today; } }
         Border undoBar, updateBar;
         TextBlock updateText;
         Button pinButton, moreButton;
@@ -93,6 +100,7 @@ namespace Ticksy
         public Drawer(Data d)
         {
             data = d;
+            sticky = data.StickyFirst;
             Title = "Ticksy";
             WindowStyle = WindowStyle.None; ResizeMode = ResizeMode.NoResize;
             ShowInTaskbar = false; Topmost = true; Background = Clear;
@@ -145,17 +153,32 @@ namespace Ticksy
                 if (!IsVisible) { x = hiddenX; Place(); Show(); }
                 Place(); Place();       // twice: the first move can change the scale
                 isOpen = true;
+                sticky = data.StickyFirst; picked = null;      // always start on the default view, on today
                 Render();
                 Native.TakeFocus(hwnd);
                 Activate();
-                addBox.Focus();
+                FocusBox();
                 // Let everything finish drawing off screen first, then slide.
                 Dispatcher.BeginInvoke(new Action(delegate { if (isOpen) Slide(shownX, null); }), DispatcherPriority.ContextIdle);
                 return;
             }
             Native.TakeFocus(hwnd);
             Activate();
-            Later(delegate { addBox.Focus(); });
+            Later(FocusBox);
+        }
+
+        void FocusBox() { if (sticky) stickyBox.Focus(); else addBox.Focus(); }
+
+        void ShowView(bool notes)
+        {
+            sticky = notes; openTask = null; renaming = -1;
+            Render(); FocusBox();
+        }
+
+        void GoToDay(DateTime day)
+        {
+            picked = day.Date; openTask = null;
+            Render(); itemScroll.ScrollToTop(); addBox.Focus();
         }
 
         void Close(bool giveFocusBack)
@@ -280,6 +303,7 @@ namespace Ticksy
                 int i = data.Lists.IndexOf(l);
                 if (i >= 0) data.Active = i;
                 Open();
+                sticky = false; picked = null;
                 openTask = t == null ? null : t.Id;
                 Render();
             }));
@@ -289,9 +313,9 @@ namespace Ticksy
         UIElement BuildFrame()
         {
             var g = new Grid { Margin = new Thickness(20, 16, 20, 20) };
-            for (int i = 0; i < 7; i++) g.RowDefinitions.Add(new RowDefinition { Height = i == 4 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            for (int i = 0; i < 8; i++) g.RowDefinitions.Add(new RowDefinition { Height = i == 5 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
 
-            // Round window buttons and the date
+            // Round window buttons and the view switch
             var top = new DockPanel { Margin = new Thickness(-4, 0, 0, 10) };
             var dots = new StackPanel { Orientation = Orientation.Horizontal };
             dots.Children.Add(Dot("#EE6A5F", "M0,0 L5,5 M5,0 L0,5", "Close (or tap Ctrl)", delegate { Close(true); }));
@@ -301,8 +325,11 @@ namespace Ticksy
             more = Dot("#5BBB5C", "M0,1 L5,1 M0,4 L5,4", "Options", delegate { OpenMenu(OptionsMenu(), more); });
             dots.Children.Add(more); moreButton = more;
             top.Children.Add(dots);
-            dateText = Txt("", 13, Soft); dateText.HorizontalAlignment = HorizontalAlignment.Right; dateText.VerticalAlignment = VerticalAlignment.Center;
-            top.Children.Add(dateText);
+            var views = new StackPanel { Orientation = Orientation.Horizontal };
+            todoView = Btn(Txt("To-do", 12.5, Ink), delegate { ShowView(false); }, "To-do list");
+            stickyView = Btn(Txt("Sticky notes", 12.5, Ink), delegate { ShowView(true); }, "Sticky notes");
+            foreach (var v in new[] { todoView, stickyView }) { v.Height = 24; v.Padding = new Thickness(11, 0, 11, 1); v.SetValue(Border.CornerRadiusProperty, new CornerRadius(7)); views.Children.Add(v); }
+            top.Children.Add(new Border { Background = B("#1F143C4B"), CornerRadius = new CornerRadius(9), Padding = new Thickness(3), Child = views, HorizontalAlignment = HorizontalAlignment.Right });
             top.Background = Clear;
             Put(g, top, 0);
 
@@ -321,7 +348,22 @@ namespace Ticksy
             tabScroll = new ScrollViewer { Content = tabs, HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
             tabScroll.PreviewMouseWheel += delegate(object s, MouseWheelEventArgs e) { tabScroll.ScrollToHorizontalOffset(tabScroll.HorizontalOffset - e.Delta); e.Handled = true; };
             bar.Children.Add(tabScroll);
-            Put(g, new Border { Background = B("#1F143C4B"), CornerRadius = new CornerRadius(11), Padding = new Thickness(4), Child = bar, Margin = new Thickness(0, 0, 0, 14) }, 2);
+            tabBar = new Border { Background = B("#1F143C4B"), CornerRadius = new CornerRadius(11), Padding = new Thickness(4), Child = bar, Margin = new Thickness(0, 0, 0, 10) };
+            Put(g, tabBar, 2);
+
+            // The day being shown: arrows, the calendar, and Today
+            dayRow = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            todayButton = Btn(Txt("Today", 13, Ink), delegate { GoToDay(DateTime.Today); }, "Go to today");
+            todayButton.Height = 32; todayButton.Padding = new Thickness(14, 0, 14, 1); todayButton.Margin = new Thickness(6, 0, 0, 0); DockPanel.SetDock(todayButton, Dock.Right); dayRow.Children.Add(todayButton);
+            var before = Btn(Txt("\u2039", 18, Ink), delegate { GoToDay(Day.AddDays(-1)); }, "Previous day"); before.Width = 32; before.Height = 32; dayRow.Children.Add(before);
+            var after = Btn(Txt("\u203A", 18, Ink), delegate { GoToDay(Day.AddDays(1)); }, "Next day"); after.Width = 32; after.Height = 32; DockPanel.SetDock(after, Dock.Right); dayRow.Children.Add(after);
+            var dayFace = new StackPanel { Orientation = Orientation.Horizontal };
+            dayFace.Children.Add(new Path { Data = Geometry.Parse("M1,3 L13,3 L13,13 L1,13 Z M1,6.5 L13,6.5 M4.5,1 L4.5,4 M9.5,1 L9.5,4"), Stroke = Accent, StrokeThickness = 1.4, StrokeLineJoin = PenLineJoin.Round, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            dayText = Txt("", 14, Ink, true); dayText.VerticalAlignment = VerticalAlignment.Center; dayFace.Children.Add(dayText);
+            Button dayButton = null;
+            dayButton = Btn(dayFace, delegate { OpenCalendar(dayButton, Day, GoToDay, d => L.Tasks.Any(t => !t.Done && t.DueAt != null && t.DueAt.Value.Date == d)); }, "Open the calendar");
+            dayButton.Height = 32; dayButton.ToolTip = "Pick a day"; dayRow.Children.Add(dayButton);
+            Put(g, dayRow, 3);
 
             addBox = new TextBox { Background = Card, BorderBrush = Line, Tag = "Add a task, then press Enter", Height = 44, FontSize = 14, Padding = new Thickness(11, 0, 11, 0), VerticalContentAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 0, 14), MaxLength = 500 };
             addBox.SetValue(Border.CornerRadiusProperty, new CornerRadius(11));
@@ -329,14 +371,35 @@ namespace Ticksy
             addBox.KeyDown += delegate(object s, KeyEventArgs e)
             {
                 if (e.Key != Key.Enter || addBox.Text.Trim() == "") return;
-                L.Tasks.Insert(0, new Todo { Title = addBox.Text.Trim() });
+                var added = new Todo { Title = addBox.Text.Trim() };
+                if (picked != null) added.SetDue(picked, false);       // added while looking at another day
+                L.Tasks.Insert(0, added);
                 addBox.Text = ""; openTask = null; Changed(); Render(); itemScroll.ScrollToTop();
             };
-            Put(g, addBox, 3);
+            Put(g, addBox, 4);
+
+            // Sticky notes share the same two rows
+            stickyBox = new TextBox { Background = Card, BorderBrush = Line, Tag = "Write a sticky note, then press Enter", MinHeight = 44, MaxHeight = 160, FontSize = 14, Padding = new Thickness(11, 11, 11, 11), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, 0, 14), ToolTip = "Shift+Enter starts a new line" };
+            stickyBox.SetValue(Border.CornerRadiusProperty, new CornerRadius(11));
+            Name(stickyBox, "Write a sticky note");
+            stickyBox.PreviewKeyDown += delegate(object s, KeyEventArgs e)
+            {
+                if (e.Key != Key.Enter || Keyboard.Modifiers == ModifierKeys.Shift) return;
+                e.Handled = true; AddSticky();
+            };
+            Put(g, stickyBox, 4);
+            stickyGrid = new Grid { Margin = new Thickness(0, 0, 12, 0) };
+            stickyGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            stickyGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
+            stickyGrid.ColumnDefinitions.Add(new ColumnDefinition());
+            stickyScroll = new ScrollViewer { Content = stickyGrid, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, -12, 10), Style = (Style)Application.Current.Resources["Slim"] };
+            // The notes are text boxes, which would otherwise keep the wheel to themselves.
+            stickyScroll.PreviewMouseWheel += delegate(object s, MouseWheelEventArgs e) { stickyScroll.ScrollToVerticalOffset(stickyScroll.VerticalOffset - e.Delta / 2.0); e.Handled = true; };
+            Put(g, stickyScroll, 5);
 
             items = new StackPanel { Margin = new Thickness(0, 0, 12, 0) };
             itemScroll = new ScrollViewer { Content = items, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, -12, 10), Style = (Style)Application.Current.Resources["Slim"] };
-            Put(g, itemScroll, 4);
+            Put(g, itemScroll, 5);
 
             var ub = new DockPanel();
             var un = Btn(new TextBlock { Text = "Undo", Foreground = White, FontWeight = FontWeights.SemiBold, FontSize = 13 }, delegate { var a = undo; HideUndo(); if (a != null) { a(); Changed(); Render(); } }, "Undo");
@@ -351,7 +414,7 @@ namespace Ticksy
             updateText = Txt("", 13, Ink); updateText.VerticalAlignment = VerticalAlignment.Center; updateText.TextWrapping = TextWrapping.Wrap; upd.Children.Add(updateText);
             updateBar = new Border { Background = B("#DCEBF1"), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 6, 6, 6), Margin = new Thickness(0, 0, 0, 10), Child = upd, Visibility = Visibility.Collapsed };
             var bars = new StackPanel(); bars.Children.Add(updateBar); bars.Children.Add(undoBar);
-            Put(g, bars, 5);
+            Put(g, bars, 6);
 
             var n = new StackPanel();
             var nl = Txt("Note", 13, Ink, true); nl.Margin = new Thickness(14, 12, 14, 0); n.Children.Add(nl);
@@ -360,7 +423,8 @@ namespace Ticksy
             Name(noteBox, "Note for this list");
             noteBox.TextChanged += delegate { if (!building) { L.Note = noteBox.Text; Changed(); } };
             n.Children.Add(noteBox);
-            Put(g, new Border { Background = Card, CornerRadius = new CornerRadius(12), Child = n }, 6);
+            notePanel = new Border { Background = Card, CornerRadius = new CornerRadius(12), Child = n };
+            Put(g, notePanel, 7);
             return g;
         }
 
@@ -377,8 +441,15 @@ namespace Ticksy
         {
             var m = new ContextMenu();
             int i = data.Active;
-            m.Items.Add(Item("Rename \u201C" + L.Name + "\u201D", delegate { Rename(i); }));
-            m.Items.Add(Item("Delete \u201C" + L.Name + "\u201D", delegate { DeleteList(i); }, data.Lists.Count > 1));
+            if (!sticky)
+            {
+                m.Items.Add(Item("Rename \u201C" + L.Name + "\u201D", delegate { Rename(i); }));
+                m.Items.Add(Item("Delete \u201C" + L.Name + "\u201D", delegate { DeleteList(i); }, data.Lists.Count > 1));
+            }
+            var first = Item("Open with the to-do list", delegate { data.StickyFirst = false; Changed(); });
+            first.IsChecked = !data.StickyFirst; m.Items.Add(first);
+            var second = Item("Open with sticky notes", delegate { data.StickyFirst = true; Changed(); });
+            second.IsChecked = data.StickyFirst; m.Items.Add(second);
             var names = new[] { "Solid white", "Slightly see-through", "More see-through" };
             for (int n = 0; n < 3; n++)
             {
@@ -461,19 +532,46 @@ namespace Ticksy
             building = true;
             try
             {
-                dateText.Text = DateTime.Now.ToString("dddd d MMMM", En);
-                int done = L.Tasks.Count(t => t.Done);
-                countText.Text = L.Tasks.Count == 0 ? "" : done + " of " + L.Tasks.Count + " done";
                 ShowPin(); ShowUpdate();
+                foreach (var e in new UIElement[] { tabBar, dayRow, addBox, itemScroll, notePanel }) e.Visibility = sticky ? Visibility.Collapsed : Visibility.Visible;
+                stickyBox.Visibility = stickyScroll.Visibility = sticky ? Visibility.Visible : Visibility.Collapsed;
+                todoView.Background = sticky ? Clear : White; ((TextBlock)todoView.Content).FontWeight = sticky ? FontWeights.Normal : FontWeights.SemiBold;
+                stickyView.Background = sticky ? White : Clear; ((TextBlock)stickyView.Content).FontWeight = sticky ? FontWeights.SemiBold : FontWeights.Normal;
+                if (sticky) { RenderStickies(); return; }
+
+                var today = DateTime.Today;
+                if (picked == today) picked = null;
+                bool now = picked == null;
+                dayText.Text = Day.ToString(Day.Year == today.Year ? "dddd d MMMM" : "ddd d MMMM yyyy", En);
+                todayButton.Background = now ? Accent : Field;
+                ((TextBlock)todayButton.Content).Foreground = now ? White : Ink;
+                addBox.Tag = now ? "Add a task, then press Enter" : "Add a task for " + Day.ToString("ddd d MMMM", En);
+
+                // Today also holds tasks without a date and overdue ones. Later tasks wait under Upcoming.
+                var shown = L.Tasks.Where(t => OnDay(t, Day)).ToList();
+                int done = shown.Count(t => t.Done);
+                countText.Text = shown.Count == 0 ? "" : done + " of " + shown.Count + " done";
                 RenderTabs();
                 if (noteBox.Text != (L.Note ?? "")) noteBox.Text = L.Note ?? "";
                 items.Children.Clear();
-                if (L.Tasks.Count == 0)
+                var active = shown.Where(t => !t.Done).ToList();
+                if (!now) active.AddRange(L.Tasks.Where(t => t.Id == openTask && !t.Done && !shown.Contains(t)));   // moved to another day while being edited
+                if (!now && shown.Count == 0 && active.Count == 0)
+                {
+                    var e = Txt("Nothing in " + L.Name + " for this day.", 14, Soft); e.TextWrapping = TextWrapping.Wrap; e.Margin = new Thickness(2, 6, 0, 0); items.Children.Add(e);
+                }
+                if (now && L.Tasks.Count == 0)
                 {
                     var e = Txt("No tasks in " + L.Name + " yet.", 14, Soft); e.Margin = new Thickness(2, 6, 0, 0); items.Children.Add(e);
                     var tip = Txt("Tap Ctrl on its own to open or close Ticksy.", 13, Soft); tip.Margin = new Thickness(2, 4, 0, 0); items.Children.Add(tip);
                 }
-                foreach (var t in L.Tasks.Where(t => !t.Done).OrderByDescending(t => t.Priority).ThenBy(t => t.DueAt ?? DateTime.MaxValue)) items.Children.Add(TaskCard(t));
+                foreach (var t in active.OrderByDescending(t => t.Priority).ThenBy(t => t.DueAt ?? DateTime.MaxValue)) items.Children.Add(TaskCard(t));
+                var later = now ? L.Tasks.Where(t => !t.Done && !shown.Contains(t)).OrderBy(t => t.DueAt).ToList() : new List<Todo>();
+                if (later.Count > 0)
+                {
+                    var u = Txt("Upcoming", 13, Soft, true); u.Margin = new Thickness(2, 6, 0, 8); items.Children.Add(u);
+                    foreach (var t in later) items.Children.Add(TaskCard(t));
+                }
                 if (done > 0)
                 {
                     var d = new DockPanel { Margin = new Thickness(2, 6, 0, 2) };
@@ -481,17 +579,93 @@ namespace Ticksy
                     clear.Padding = new Thickness(8, 3, 8, 3); DockPanel.SetDock(clear, Dock.Right); d.Children.Add(clear);
                     var c = Txt("Completed", 13, Soft, true); c.VerticalAlignment = VerticalAlignment.Center; d.Children.Add(c);
                     items.Children.Add(d);
-                    foreach (var t in L.Tasks.Where(t => t.Done)) items.Children.Add(TaskCard(t));
+                    foreach (var t in shown.Where(t => t.Done)) items.Children.Add(TaskCard(t));
                 }
             }
             finally { building = false; }
         }
 
+        static bool OnDay(Todo t, DateTime day)
+        {
+            var due = t.DueAt;
+            if (day == DateTime.Today) return due == null || due.Value.Date <= day;
+            return due != null && due.Value.Date == day;
+        }
+
+        // Clears only the completed tasks on screen, not those of other days.
         void ClearDone()
         {
-            var l = L; var before = l.Tasks.ToList(); int n = before.Count(t => t.Done);
-            l.Tasks.RemoveAll(t => t.Done); openTask = null; Changed(); Render();
-            OfferUndo(n == 1 ? "Cleared 1 task" : "Cleared " + n + " tasks", delegate { l.Tasks.AddRange(before.Where(t => t.Done)); });
+            var l = L; var day = Day; var gone = l.Tasks.Where(t => t.Done && OnDay(t, day)).ToList();
+            l.Tasks.RemoveAll(t => gone.Contains(t)); openTask = null; Changed(); Render();
+            OfferUndo(gone.Count == 1 ? "Cleared 1 task" : "Cleared " + gone.Count + " tasks", delegate { l.Tasks.AddRange(gone); });
+        }
+
+        // ---------- Sticky notes ----------
+        static readonly string[] Papers = { "#FFEBA6", "#FFD6C6", "#D0ECCB", "#CBE5F5", "#E4D9F6" };
+        static readonly string[] Inks = { "#E9B340", "#EE8A6F", "#5BBB5C", "#4A9CC4", "#9A7BD0" };
+        static readonly string[] PaperNames = { "Yellow", "Coral", "Green", "Blue", "Purple" };
+
+        void AddSticky()
+        {
+            string text = stickyBox.Text.Trim();
+            if (text == "") return;
+            // Each new note takes the next colour, so they are easy to tell apart.
+            int color = data.Stickies.Count == 0 ? 0 : (data.Stickies[0].Color + 1) % Papers.Length;
+            data.Stickies.Insert(0, new Sticky { Text = text, Color = color });
+            stickyBox.Text = ""; Changed(); Render(); stickyScroll.ScrollToTop();
+        }
+
+        void RenderStickies()
+        {
+            int n = data.Stickies.Count;
+            countText.Text = n == 0 ? "" : n == 1 ? "1 note" : n + " notes";
+            stickyGrid.Children.Clear();
+            if (n == 0)
+            {
+                var e = Txt("No sticky notes yet. Write anything you want to keep in sight.", 14, Soft); e.TextWrapping = TextWrapping.Wrap; e.Margin = new Thickness(2, 6, 0, 0);
+                Grid.SetColumnSpan(e, 3); stickyGrid.Children.Add(e); return;
+            }
+            var left = new StackPanel(); var right = new StackPanel(); Grid.SetColumn(right, 2);
+            stickyGrid.Children.Add(left); stickyGrid.Children.Add(right);
+            double a = 0, b = 0;
+            foreach (var s in data.Stickies)
+            {
+                // Put each note in the shorter column, going by a rough count of its lines.
+                double tall = Math.Max(7, 3 + (s.Text ?? "").Split('\n').Sum(line => 1 + line.Length / 19));
+                if (a <= b) { left.Children.Add(StickyCard(s)); a += tall; } else { right.Children.Add(StickyCard(s)); b += tall; }
+            }
+        }
+
+        UIElement StickyCard(Sticky s)
+        {
+            int color = Math.Max(0, Math.Min(s.Color, Papers.Length - 1));
+            var body = new DockPanel();
+            var paper = new Border { Background = B(Papers[color]), CornerRadius = new CornerRadius(12), MinHeight = 140, Padding = new Thickness(4, 4, 4, 5), Margin = new Thickness(0, 0, 0, 10), Child = body };
+
+            // Colours and delete, shown while the note is pointed at or being edited
+            var tools = new DockPanel { Opacity = 0, Margin = new Thickness(5, 0, 2, 0) }; DockPanel.SetDock(tools, Dock.Bottom);
+            var x = Btn(Cross(), delegate
+            {
+                int at = data.Stickies.IndexOf(s); data.Stickies.Remove(s); Changed(); Render();
+                OfferUndo("Deleted a sticky note", delegate { data.Stickies.Insert(Math.Min(at, data.Stickies.Count), s); });
+            }, "Delete this note");
+            x.Width = 26; x.Height = 26; x.ToolTip = "Delete this note"; DockPanel.SetDock(x, Dock.Right); tools.Children.Add(x);
+            var colors = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+            for (int n = 0; n < Papers.Length; n++)
+            {
+                int v = n;
+                var c = Btn(new Ellipse { Width = 12, Height = 12, Fill = B(Inks[v]), Stroke = v == color ? Ink : null, StrokeThickness = 1.5 }, delegate { s.Color = v; Changed(); Render(); }, PaperNames[v]);
+                c.Width = 20; c.Height = 26; c.ToolTip = PaperNames[v]; colors.Children.Add(c);
+            }
+            tools.Children.Add(colors); body.Children.Add(tools);
+            Action show = delegate { tools.Opacity = paper.IsMouseOver || paper.IsKeyboardFocusWithin ? 1 : 0; };
+            paper.MouseEnter += delegate { show(); }; paper.MouseLeave += delegate { show(); }; paper.IsKeyboardFocusWithinChanged += delegate { show(); };
+
+            var box = new TextBox { Text = s.Text ?? "", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, FontSize = 14, Background = Clear, BorderBrush = Clear, Padding = new Thickness(6, 5, 6, 5), Tag = "Empty note" };
+            Name(box, "Sticky note");
+            box.TextChanged += delegate { s.Text = box.Text; Changed(); };
+            body.Children.Add(box);
+            return paper;
         }
 
         UIElement TaskCard(Todo t)
@@ -677,7 +851,7 @@ namespace Ticksy
         }
 
         Popup calendar;
-        void OpenCalendar(UIElement at, DateTime start, Action<DateTime> picked)
+        void OpenCalendar(UIElement at, DateTime start, Action<DateTime> chosen, Func<DateTime, bool> hasTasks = null)
         {
             var pop = new Popup { PlacementTarget = at, Placement = PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = true, VerticalOffset = 4 };
             var month = new DateTime(start.Year, start.Month, 1);
@@ -699,7 +873,11 @@ namespace Ticksy
                 for (int i = 0; i < DateTime.DaysInMonth(month.Year, month.Month); i++)
                 {
                     var day = month.AddDays(i); bool sel = day == start.Date, now = day == DateTime.Today;
-                    var b = Btn(Txt(day.Day.ToString(), 13, sel ? White : now ? Accent : Ink, sel || now), delegate { pop.IsOpen = false; picked(day); }, day.ToString("d MMMM yyyy", En));
+                    bool busy = hasTasks != null && hasTasks(day);
+                    var face = new Grid { Height = 32, Width = 32 };
+                    var number = Txt(day.Day.ToString(), 13, sel ? White : now ? Accent : Ink, sel || now); number.HorizontalAlignment = HorizontalAlignment.Center; number.VerticalAlignment = VerticalAlignment.Center; face.Children.Add(number);
+                    if (busy) face.Children.Add(new Ellipse { Width = 4, Height = 4, Fill = sel ? White : Accent, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 3) });
+                    var b = Btn(face, delegate { pop.IsOpen = false; chosen(day); }, day.ToString("d MMMM yyyy", En) + (busy ? ", has tasks" : ""));
                     b.Height = 32; b.SetValue(Border.CornerRadiusProperty, new CornerRadius(16)); if (sel) b.Background = Accent;
                     g.Children.Add(b);
                 }

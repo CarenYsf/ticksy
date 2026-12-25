@@ -62,8 +62,16 @@ namespace Ticksy
         [DataMember] public List<Todo> Tasks = new List<Todo>();
     }
 
+    [DataContract] public class Sticky
+    {
+        [DataMember] public string Text = "";
+        [DataMember] public int Color;             // position in Drawer.Papers
+    }
+
     [DataContract] public class Data
     {
+        [DataMember] public List<Sticky> Stickies = new List<Sticky>();
+        [DataMember] public bool StickyFirst;      // which view Ticksy opens with
         [DataMember] public List<TodoList> Lists = new List<TodoList>();
         [DataMember] public int Active;
         [DataMember] public bool Pinned;
@@ -91,6 +99,7 @@ namespace Ticksy
                 d = Read(Backup);
             }
             if (d == null) d = new Data();
+            if (d.Stickies == null) d.Stickies = new List<Sticky>();      // files from before 1.1 have none
             if (d.Lists == null) d.Lists = new List<TodoList>();
             if (d.Lists.Count == 0)
                 foreach (var n in new[] { "Personal", "Work", "Ideas" }) d.Lists.Add(new TodoList { Name = n });
