@@ -659,6 +659,7 @@ namespace Ticksy
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition());
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var check = Check(t.Done, 22, delegate { t.Done = !t.Done; if (t.Done && openTask == t.Id) openTask = null; Changed(); Render(); }, (t.Done ? "Mark as not done: " : "Mark as done: ") + t.Title);
             check.VerticalAlignment = VerticalAlignment.Top; row.Children.Add(check);
@@ -696,6 +697,12 @@ namespace Ticksy
                     Child = Txt(PriorityNames[t.Priority], 12, B(t.Priority == 3 ? "#FFFFFF" : t.Priority == 2 ? "#4A3200" : "#23414E")) };
                 Grid.SetColumn(pill, 2); row.Children.Add(pill);
             }
+            if (!open)
+            {
+                var x = Btn(Cross(), delegate { DeleteTask(t); }, "Delete " + t.Title);
+                x.Width = 26; x.Height = 26; x.ToolTip = "Delete this task"; x.VerticalAlignment = VerticalAlignment.Top; x.Margin = new Thickness(4, 1, -5, 0);
+                Grid.SetColumn(x, 3); row.Children.Add(x);
+            }
             body.Children.Add(row);
 
             if (open) body.Children.Add(Details(t));
@@ -715,6 +722,13 @@ namespace Ticksy
                 body.Children.Add(steps);
             }
             return new Border { Background = open ? White : t.Done ? Clear : Card, BorderBrush = open ? Line : Clear, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(12), Padding = new Thickness(11, t.Done ? 3 : 9, 11, t.Done ? 3 : 9), Margin = new Thickness(0, 0, 0, t.Done ? 0 : 8), Child = body };
+        }
+
+        void DeleteTask(Todo t)
+        {
+            var l = L; int i = l.Tasks.IndexOf(t); if (i < 0) return;
+            l.Tasks.RemoveAt(i); if (openTask == t.Id) openTask = null; Changed(); Render();
+            OfferUndo("Deleted \u201C" + t.Title + "\u201D", delegate { l.Tasks.Insert(Math.Min(i, l.Tasks.Count), t); });
         }
 
         static readonly string[] PriorityNames = { "None", "Low", "Medium", "High" };
@@ -802,11 +816,7 @@ namespace Ticksy
             p.Children.Add(tl); p.Children.Add(hint); showHint();
 
             var foot = new DockPanel { Margin = new Thickness(0, 12, 0, 0) };
-            var del = Btn(Txt("Delete task", 13, Red), delegate
-            {
-                var l = L; int i = l.Tasks.IndexOf(t); l.Tasks.Remove(t); openTask = null; Changed(); Render();
-                OfferUndo("Deleted \u201C" + t.Title + "\u201D", delegate { l.Tasks.Insert(Math.Min(i, l.Tasks.Count), t); });
-            }, "Delete task");
+            var del = Btn(Txt("Delete task", 13, Red), delegate { DeleteTask(t); }, "Delete task");
             del.Padding = new Thickness(8, 6, 8, 6); del.Margin = new Thickness(-8, 0, 0, 0); foot.Children.Add(del);
             var ok = Btn(Txt("Done editing", 13, White, true), delegate { openTask = null; Render(); addBox.Focus(); }, "Done editing");
             ok.Background = Accent; ok.Padding = new Thickness(12, 6, 12, 7); ok.HorizontalAlignment = HorizontalAlignment.Right; foot.Children.Add(ok);
