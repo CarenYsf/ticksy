@@ -24,7 +24,7 @@ using System.Windows.Threading;
 [assembly: TargetFramework(".NETFramework,Version=v4.8", FrameworkDisplayName = ".NET Framework 4.8")]
 [assembly: AssemblyTitle("Ticksy")]
 [assembly: AssemblyProduct("Ticksy")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 
 namespace Ticksy
 {
@@ -76,8 +76,8 @@ namespace Ticksy
         TextBlock dayText, countText, undoText;
         StackPanel tabs, items;
         ScrollViewer tabScroll, itemScroll, stickyScroll;
-        TextBox addBox, noteBox, stickyBox;
-        Border tabBar, notePanel;
+        TextBox addBox, stickyBox;
+        Border tabBar;
         DockPanel dayRow;
         Grid stickyGrid;
         Button todoView, stickyView, todayButton;
@@ -313,7 +313,7 @@ namespace Ticksy
         UIElement BuildFrame()
         {
             var g = new Grid { Margin = new Thickness(20, 16, 20, 20) };
-            for (int i = 0; i < 8; i++) g.RowDefinitions.Add(new RowDefinition { Height = i == 5 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
+            for (int i = 0; i < 7; i++) g.RowDefinitions.Add(new RowDefinition { Height = i == 5 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto });
 
             // Round window buttons and the view switch
             var top = new DockPanel { Margin = new Thickness(-4, 0, 0, 10) };
@@ -415,16 +415,6 @@ namespace Ticksy
             updateBar = new Border { Background = B("#DCEBF1"), CornerRadius = new CornerRadius(10), Padding = new Thickness(12, 6, 6, 6), Margin = new Thickness(0, 0, 0, 10), Child = upd, Visibility = Visibility.Collapsed };
             var bars = new StackPanel(); bars.Children.Add(updateBar); bars.Children.Add(undoBar);
             Put(g, bars, 6);
-
-            var n = new StackPanel();
-            var nl = Txt("Note", 13, Ink, true); nl.Margin = new Thickness(14, 12, 14, 0); n.Children.Add(nl);
-            noteBox = new TextBox { Tag = "Write anything for this list", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 62, MaxHeight = 170, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Background = Clear, BorderBrush = Clear, Padding = new Thickness(11, 4, 11, 10) };
-            noteBox.SetValue(Border.CornerRadiusProperty, new CornerRadius(12));
-            Name(noteBox, "Note for this list");
-            noteBox.TextChanged += delegate { if (!building) { L.Note = noteBox.Text; Changed(); } };
-            n.Children.Add(noteBox);
-            notePanel = new Border { Background = Card, CornerRadius = new CornerRadius(12), Child = n };
-            Put(g, notePanel, 7);
             return g;
         }
 
@@ -533,7 +523,7 @@ namespace Ticksy
             try
             {
                 ShowPin(); ShowUpdate();
-                foreach (var e in new UIElement[] { tabBar, dayRow, addBox, itemScroll, notePanel }) e.Visibility = sticky ? Visibility.Collapsed : Visibility.Visible;
+                foreach (var e in new UIElement[] { tabBar, dayRow, addBox, itemScroll }) e.Visibility = sticky ? Visibility.Collapsed : Visibility.Visible;
                 stickyBox.Visibility = stickyScroll.Visibility = sticky ? Visibility.Visible : Visibility.Collapsed;
                 todoView.Background = sticky ? Clear : White; ((TextBlock)todoView.Content).FontWeight = sticky ? FontWeights.Normal : FontWeights.SemiBold;
                 stickyView.Background = sticky ? White : Clear; ((TextBlock)stickyView.Content).FontWeight = sticky ? FontWeights.SemiBold : FontWeights.Normal;
@@ -547,18 +537,17 @@ namespace Ticksy
                 ((TextBlock)todayButton.Content).Foreground = now ? White : Ink;
                 addBox.Tag = now ? "Add a task, then press Enter" : "Add a task for " + Day.ToString("ddd d MMMM", En);
 
-                // Today also holds tasks without a date and overdue ones. Later tasks wait under Upcoming.
+                // Today also holds tasks without a date and overdue ones. Later tasks show only on their own day.
                 var shown = L.Tasks.Where(t => OnDay(t, Day)).ToList();
                 int done = shown.Count(t => t.Done);
                 countText.Text = shown.Count == 0 ? "" : done + " of " + shown.Count + " done";
                 RenderTabs();
-                if (noteBox.Text != (L.Note ?? "")) noteBox.Text = L.Note ?? "";
                 items.Children.Clear();
                 var active = shown.Where(t => !t.Done).ToList();
-                if (!now) active.AddRange(L.Tasks.Where(t => t.Id == openTask && !t.Done && !shown.Contains(t)));   // moved to another day while being edited
-                if (!now && shown.Count == 0 && active.Count == 0)
+                active.AddRange(L.Tasks.Where(t => t.Id == openTask && !t.Done && !shown.Contains(t)));   // moved to another day while being edited
+                if (active.Count == 0 && shown.Count == 0 && (!now || L.Tasks.Count > 0))
                 {
-                    var e = Txt("Nothing in " + L.Name + " for this day.", 14, Soft); e.TextWrapping = TextWrapping.Wrap; e.Margin = new Thickness(2, 6, 0, 0); items.Children.Add(e);
+                    var e = Txt("Nothing in " + L.Name + (now ? " for today." : " for this day."), 14, Soft); e.TextWrapping = TextWrapping.Wrap; e.Margin = new Thickness(2, 6, 0, 0); items.Children.Add(e);
                 }
                 if (now && L.Tasks.Count == 0)
                 {
@@ -566,12 +555,6 @@ namespace Ticksy
                     var tip = Txt("Tap Ctrl on its own to open or close Ticksy.", 13, Soft); tip.Margin = new Thickness(2, 4, 0, 0); items.Children.Add(tip);
                 }
                 foreach (var t in active.OrderByDescending(t => t.Priority).ThenBy(t => t.DueAt ?? DateTime.MaxValue)) items.Children.Add(TaskCard(t));
-                var later = now ? L.Tasks.Where(t => !t.Done && !shown.Contains(t)).OrderBy(t => t.DueAt).ToList() : new List<Todo>();
-                if (later.Count > 0)
-                {
-                    var u = Txt("Upcoming", 13, Soft, true); u.Margin = new Thickness(2, 6, 0, 8); items.Children.Add(u);
-                    foreach (var t in later) items.Children.Add(TaskCard(t));
-                }
                 if (done > 0)
                 {
                     var d = new DockPanel { Margin = new Thickness(2, 6, 0, 2) };
