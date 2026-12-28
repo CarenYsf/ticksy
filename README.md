@@ -68,7 +68,7 @@ There is nothing to install. Ticksy needs Windows 11, or Windows 10 with .NET Fr
 - A calendar: pick a day to see its tasks or add new ones, and press **Today** to come back
 - Sticky notes in five colours, in a view of their own
 - Opens on the to-do list or on sticky notes, whichever you choose in the options
-- Several lists, each with its own note
+- Several lists, for example one for uni and one for home
 - Subtasks, priorities, due dates and Windows reminders
 - Closes when you click elsewhere, or stays open if you pin it
 - Undo for anything you delete
@@ -77,7 +77,7 @@ There is nothing to install. Ticksy needs Windows 11, or Windows 10 with .NET Fr
 The three round buttons at the top close it, pin it and open the options. Reminders and the Ctrl tap only work while Ticksy is running, so you may want to turn on **Start with Windows** in the options.
 
 <p align="center">
-  <img src="docs/screenshot.png" alt="Today's tasks, with upcoming and completed ones below" width="340">
+  <img src="docs/screenshot.png" alt="Today's tasks, with completed ones below" width="340">
   &nbsp;&nbsp;
   <img src="docs/calendar.png" alt="The calendar, with a dot under each day that has tasks" width="340">
 </p>
@@ -123,9 +123,9 @@ Double-click `source/Build.cmd`. It uses the compiler that comes with Windows, s
 
 ### Publishing a new version
 
-1. Raise the number in `AssemblyVersion` near the top of `source/Drawer.cs`, for example to `1.2.0.0`.
+1. Raise the number in `AssemblyVersion` near the top of `source/Drawer.cs`, for example to `1.3.0.0`.
 2. Run `source/Build.cmd`.
-3. Upload the changed files, then create a release with the matching tag, for example `v1.2`, and attach `release/Ticksy.zip`.
+3. Upload the changed files, then create a release with the matching tag, for example `v1.3`, and attach `release/Ticksy.zip`.
 
 4. For Scoop, change `version`, `url` and `hash` in `bucket/ticksy.json`. To get the hash, run `certutil -hashfile release\Ticksy.zip SHA256`.
 

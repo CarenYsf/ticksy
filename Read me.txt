@@ -1,4 +1,4 @@
-TICKSY 1.1
+TICKSY 1.2
 
 Tap Ctrl on its own to open or close it. Shortcuts such as Ctrl+C do not trigger it.
 
@@ -9,6 +9,7 @@ Tap Ctrl on its own to open or close it. Shortcuts such as Ctrl+C do not trigger
 
   Click the date to open the calendar. Tasks you add go on the day you picked.
   Press Today to come back. Today also shows overdue tasks and tasks without a date.
+  Tasks for later days show only on their own day.
   Click a task to edit it: subtasks, priority, date, time.
   Tasks with a date but no time remind you at 09:00.
   Right-click a list name to rename, move or delete it.
